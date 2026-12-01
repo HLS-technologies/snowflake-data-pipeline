@@ -1,0 +1,17 @@
+# Secrets and local connection configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.key
+.snowflake/
+.snowsql/
+connections.toml
+
+# Local tooling and operating-system files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
