@@ -1,6 +1,6 @@
 param(
-    [string]$RepositoryName = "snowflake-data-pipeline",
-    [switch]$Public
+    [string]$RepositoryUrl = "https://github.com/HLS-technologies/snowflake-data-pipeline.git",
+    [string]$Branch = "main"
 )
 
 $ErrorActionPreference = "Stop"
@@ -17,30 +17,39 @@ if ($LASTEXITCODE -ne 0) {
     throw "Authenticate first by running: gh auth login"
 }
 
-if (-not (Test-Path ".git")) {
-    git init -b main
-    if ($LASTEXITCODE -ne 0) { throw "git init failed." }
+git rev-parse --show-toplevel *> $null
+if ($LASTEXITCODE -ne 0) {
+    throw "Run this script from inside a local clone of the existing repository. Clone it first with: git clone $RepositoryUrl"
 }
 
-git add .
+$currentBranch = (git branch --show-current).Trim()
+if ($currentBranch -ne $Branch) {
+    throw "Switch to branch '$Branch' before publishing. Current branch: '$currentBranch'"
+}
+
+$remoteUrl = git remote get-url origin 2>$null
+if ($LASTEXITCODE -ne 0) {
+    git remote add origin $RepositoryUrl
+    if ($LASTEXITCODE -ne 0) { throw "Could not add the origin remote." }
+    $remoteUrl = $RepositoryUrl
+}
+
+if ($remoteUrl.TrimEnd('/') -ne $RepositoryUrl.TrimEnd('/')) {
+    throw "The origin remote does not match the expected repository. Current origin: $remoteUrl"
+}
+
+git add --all
 if ($LASTEXITCODE -ne 0) { throw "git add failed." }
 
-$hasCommit = $true
-git rev-parse --verify HEAD *> $null
-if ($LASTEXITCODE -ne 0) { $hasCommit = $false }
-if (-not $hasCommit) {
-    git commit -m "Initial Snowflake data pipeline scaffold"
-    if ($LASTEXITCODE -ne 0) { throw "Initial commit failed. Configure git user.name and git user.email, then retry." }
+git diff --cached --quiet
+if ($LASTEXITCODE -eq 1) {
+    git commit -m "Update Snowflake data pipeline"
+    if ($LASTEXITCODE -ne 0) { throw "Commit failed. Configure git user.name and git user.email, then retry." }
+} elseif ($LASTEXITCODE -ne 0) {
+    throw "Could not inspect staged changes."
 }
 
-$ghArgs = @("repo", "create", $RepositoryName, "--source", ".", "--remote", "origin", "--push")
-if ($Public) {
-    $ghArgs += "--public"
-} else {
-    $ghArgs += "--private"
-}
-
-gh @ghArgs
+git push --set-upstream origin $Branch
 if ($LASTEXITCODE -ne 0) {
-    throw "GitHub repository creation/push failed. Check whether the repository already exists or whether your account has permission."
+    throw "Push failed. Confirm that your GitHub account has write access and that your local branch is up to date."
 }
