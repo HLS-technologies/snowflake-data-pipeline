@@ -1,0 +1,6 @@
+{
+  "event_id": "evt-10001",
+  "customer_id": "cust-20001",
+  "event_type": "product_viewed",
+  "event_ts": "2026-12-01T09:30:00"
+}
