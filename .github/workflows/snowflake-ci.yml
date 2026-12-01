@@ -1,0 +1,46 @@
+name: Snowflake CI
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-snowflake-pipeline:
+    name: Validate Snowflake deployment files
+    runs-on: ubuntu-latest
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check deployment script is present
+        shell: bash
+        run: |
+          if [[ ! -f "deploy/deploy_pipeline.sql" ]]; then
+            echo "::error::deploy/deploy_pipeline.sql was not found."
+            exit 1
+          fi
+          echo "Found deploy/deploy_pipeline.sql. The deployment script is ready for review."
+
+      - name: Validate Snowflake secret is configured
+        shell: bash
+        run: |
+          if [[ -z "$SNOWFLAKE_ACCOUNT" ]]; then
+            echo "::error::SNOWFLAKE_ACCOUNT is not configured in repository Actions secrets."
+            exit 1
+          fi
+          echo "SNOWFLAKE_ACCOUNT is configured. Its value will not be displayed."
+
+      - name: Report deployment step
+        shell: bash
+        run: |
+          echo "CI validation passed."
+          echo "A future deployment job can execute deploy/deploy_pipeline.sql using an approved Snowflake CLI connection."
+          echo "This workflow does not execute SQL against Snowflake."
